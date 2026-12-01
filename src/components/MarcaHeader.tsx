@@ -1,27 +1,20 @@
 import { Colors } from "@/constants/colors";
 import { Fonts } from "@/constants/fonts";
-import { supabase } from "@/supabase";
+import { useUsuario } from "@/hooks/use-usuario";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
  * Header de las pantallas principales (Explorar, Intercambio, Mi perfil):
- * logo cuadrado verde + "StuffLoop" + saludo, y el avatar a la derecha.
- * La ubicación/distancia del diseño queda para un próximo avance.
+ * logo cuadrado verde + "StuffLoop" + saludo y, debajo, la zona del usuario.
+ * Se actualiza solo cuando el usuario edita su perfil (useUsuario).
  */
 export function MarcaHeader() {
   const insets = useSafeAreaInsets();
-  const [nombre, setNombre] = useState("");
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      const completo: string =
-        user?.user_metadata?.nombre || user?.user_metadata?.full_name || "";
-      setNombre(completo.split(" ")[0]);
-    });
-  }, []);
+  const { perfil } = useUsuario();
+  const primerNombre = (perfil?.nombre ?? "").split(" ")[0];
+  const zona = perfil?.zona ?? "";
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 8 }]}>
@@ -31,8 +24,16 @@ export function MarcaHeader() {
       <View style={styles.textos}>
         <Text style={styles.marca}>StuffLoop</Text>
         <Text style={styles.saludo} numberOfLines={1}>
-          {nombre ? `Hola, ${nombre}` : "Presta e intercambia con tus vecinos"}
+          {primerNombre ? `Hola, ${primerNombre}` : "Presta e intercambia con tus vecinos"}
         </Text>
+        {!!zona && (
+          <View style={styles.zonaFila}>
+            <Ionicons name="location-outline" size={12} color={Colors.textSoft} />
+            <Text style={styles.zona} numberOfLines={1}>
+              {zona}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -62,4 +63,6 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     opacity: 0.8,
   },
+  zonaFila: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 1 },
+  zona: { flexShrink: 1, fontFamily: Fonts.medium, fontSize: 12, color: Colors.textSoft },
 });

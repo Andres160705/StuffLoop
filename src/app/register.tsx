@@ -1,5 +1,8 @@
 import AuthField from "@/components/AuthField";
+import { EstadoUbicacion, FilaUbicacion } from "@/components/FilaUbicacion";
 import GoogleButton from "@/components/GoogleButton";
+import { obtenerUbicacionActual } from "@/services/ubicacionService";
+import { Coordenadas, RADIO_POR_DEFECTO } from "@/types/usuario";
 import { Colors } from "@/constants/colors";
 import { Fonts } from "@/constants/fonts";
 import { supabase } from "@/supabase";
@@ -28,9 +31,39 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [coordenadas, setCoordenadas] = useState<Coordenadas | null>(null);
+  const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>("sin");
+  // Última zona que puso el GPS: si el usuario no la editó, se puede reemplazar
+  const [zonaAuto, setZonaAuto] = useState("");
+
+  /**
+   * Pide el permiso y la posición. Autocompleta la zona si el usuario no la
+   * escribió (o si la que hay la puso el GPS antes). Devuelve coordenadas y
+   * la zona resultante, o null si no se pudo.
+   */
+  const pedirUbicacion = async (): Promise<{ coordenadas: Coordenadas; zona: string } | null> => {
+    setEstadoUbicacion("buscando");
+    const resultado = await obtenerUbicacionActual();
+    if (!resultado.ok) {
+      setEstadoUbicacion(resultado.motivo === "permiso" ? "negada" : "sin");
+      if (resultado.motivo === "error") {
+        Alert.alert("No se pudo obtener tu ubicación", resultado.mensaje);
+      }
+      return null;
+    }
+    setCoordenadas(resultado.coordenadas);
+    setEstadoUbicacion("lista");
+    let zonaFinal = zona;
+    if (resultado.zona && (!zona.trim() || zona === zonaAuto)) {
+      zonaFinal = resultado.zona;
+      setZona(resultado.zona);
+      setZonaAuto(resultado.zona);
+    }
+    return { coordenadas: resultado.coordenadas, zona: zonaFinal };
+  };
 
   const handleRegister = async () => {
-    if (!nombre.trim() || !zona.trim() || !email.trim() || !password) {
+    if (!nombre.trim() || !email.trim() || !password) {
       return Alert.alert("Campos incompletos", "Llena todos los campos.");
     }
     if (password.length < 6) {
@@ -44,20 +77,54 @@ export default function Register() {
     }
 
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+
+    // Si aún no dio su ubicación, se le pide una vez antes de crear la
+    // cuenta (y de paso se autocompleta la zona). Si la niega, se registra
+    // igual escribiendo la zona; el catálogo le pedirá la ubicación después
+    let ubicacion = coordenadas;
+    let zonaFinal = zona;
+    if (!ubicacion && estadoUbicacion !== "negada") {
+      const obtenida = await pedirUbicacion();
+      ubicacion = obtenida?.coordenadas ?? null;
+      zonaFinal = obtenida?.zona ?? zona;
+    }
+
+    if (!zonaFinal.trim()) {
+      setLoading(false);
+      return Alert.alert(
+        "Falta tu zona",
+        "Escribe tu zona o barrio (ej. Montebello) para que tus vecinos sepan dónde estás.",
+      );
+    }
+
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: { nombre: nombre.trim(), zona_barrio: zona.trim() },
+        data: {
+          nombre: nombre.trim(),
+          zona_barrio: zonaFinal.trim(),
+          latitud: ubicacion?.latitud ?? null,
+          longitud: ubicacion?.longitud ?? null,
+          radio_km: RADIO_POR_DEFECTO,
+        },
       },
     });
     setLoading(false);
 
     if (error) return Alert.alert("No se pudo registrar", error.message);
 
-    Alert.alert("¡Cuenta creada!", "Ya puedes iniciar sesión.", [
-      { text: "OK", onPress: () => router.replace("/catalogo") },
-    ]);
+    // Con "Confirm email" activo en Supabase, signUp no abre sesión
+    if (!data.session) {
+      Alert.alert(
+        "Revisa tu correo",
+        "Te enviamos un enlace para confirmar tu cuenta. Después inicia sesión.",
+        [{ text: "OK", onPress: () => router.replace("/login") }],
+      );
+      return;
+    }
+
+    router.replace("/catalogo");
   };
 
   return (
@@ -88,6 +155,11 @@ export default function Register() {
                 autoCapitalize="words"
                 value={nombre}
                 onChangeText={setNombre}
+              />
+              <FilaUbicacion
+                estado={estadoUbicacion}
+                onPress={pedirUbicacion}
+                textoSin="Usar mi ubicación para ver objetos cercanos"
               />
               <AuthField
                 icon="location-outline"

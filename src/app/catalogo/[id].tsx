@@ -1,5 +1,7 @@
 import { CatalogoHeader } from "@/components/CatalogoHeader";
 import { ObjetoImagen } from "@/components/ObjetoImagen";
+import { useUsuario } from "@/hooks/use-usuario";
+import { distanciaKm, formatearDistancia } from "@/utils/distancia";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -25,6 +27,7 @@ export default function DetalleObjeto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const { perfil } = useUsuario();
   const [objeto, setObjeto] = useState<Objeto | null>(null);
   const [cargando, setCargando] = useState(true);
 
@@ -55,6 +58,16 @@ export default function DetalleObjeto() {
   };
 
   const esPrestamo = objeto?.tipo !== "intercambio";
+
+  // "Montebello, Cali · a 1,2 km" (zona del dueño + distancia desde el usuario)
+  const miUbicacion = perfil?.coordenadas ?? null;
+  const distancia =
+    miUbicacion && objeto?.latitud != null && objeto?.longitud != null
+      ? formatearDistancia(
+          distanciaKm(miUbicacion, { latitud: objeto.latitud, longitud: objeto.longitud }),
+        )
+      : null;
+  const ubicacionTexto = [objeto?.zona, distancia].filter(Boolean).join(" · ");
 
   // La imagen principal escala con el ancho de pantalla (55% del ancho, con tope)
   const altoImagen = Math.round((Math.min(width, ANCHO_MAXIMO) - 56) * 0.75);
@@ -129,7 +142,18 @@ export default function DetalleObjeto() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.ownerTitle}>Publicado por</Text>
                 <Text style={styles.ownerName}>{objeto.usuarioNombre}</Text>
+                {!!ubicacionTexto && (
+                  <Text style={styles.ownerZona}>📍 {ubicacionTexto}</Text>
+                )}
               </View>
+            </View>
+
+            {/* Privacidad: la dirección exacta nunca se publica */}
+            <View style={styles.privacidad}>
+              <Ionicons name="lock-closed-outline" size={14} color={Colors.textSoft} />
+              <Text style={styles.privacidadTexto}>
+                La dirección exacta se acuerda con el dueño cuando acepte tu solicitud.
+              </Text>
             </View>
 
             <TouchableOpacity
@@ -219,6 +243,9 @@ const styles = StyleSheet.create({
   ownerInicial: { fontFamily: Fonts.bold, fontSize: 18, color: "#FFF" },
   ownerTitle: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.textSoft },
   ownerName: { fontFamily: Fonts.bold, fontSize: 16, color: Colors.text },
+  ownerZona: { fontFamily: Fonts.medium, fontSize: 13, color: Colors.textSoft, marginTop: 2 },
+  privacidad: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingHorizontal: 4 },
+  privacidadTexto: { flex: 1, fontFamily: Fonts.regular, fontSize: 12, color: Colors.textSoft },
   // Altura táctil mínima de 54px para el botón principal
   button: {
     flexDirection: "row",

@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import { supabase } from '../supabase';
 import { Objeto, TipoPublicacion } from '../types/objeto';
 import { CATEGORIA_APP_A_DB, CATEGORIA_DB_A_APP } from '../constants/categorias';
+import { perfilDesdeUsuario } from '../hooks/use-usuario';
+import { redondearCoordenadas, type Caja } from '../utils/distancia';
 
 // Mapa de modalidades: la app habla "prestamo/intercambio", pero el enum
 // `modalidad_objeto` de la tabla solo acepta "prestamo" y "trueque"
@@ -30,6 +32,9 @@ function normalizarObjeto(item: any): Objeto {
     tipo: (MODALIDAD_DB_A_APP[item.modalidad] || item.tipo || 'prestamo') as TipoPublicacion,
     estado: item.estado_objeto || item.estado || 'disponible',
     categoria: CATEGORIA_DB_A_APP[item.categoria] || item.categoria || 'Otros',
+    zona: item.zona || null,
+    latitud: typeof item.latitud === 'number' ? item.latitud : null,
+    longitud: typeof item.longitud === 'number' ? item.longitud : null,
   } as Objeto;
 }
 
@@ -131,8 +136,22 @@ export const objetosService = {
     return data.publicUrl;
   },
 
-  async obtenerObjetos(categoria?: string, busqueda?: string): Promise<Objeto[]> {
+  /**
+   * Catálogo con filtros. `caja` (de utils/distancia → cajaAlrededor) prefiltra
+   * por latitud/longitud en Supabase; la distancia exacta se calcula después
+   * en el cliente (filtrarPorRadio). Con caja, los objetos sin coordenadas
+   * quedan fuera (gte/lte no coinciden con null).
+   */
+  async obtenerObjetos(categoria?: string, busqueda?: string, caja?: Caja | null): Promise<Objeto[]> {
     let query = supabase.from('objetos').select('*');
+
+    if (caja) {
+      query = query
+        .gte('latitud', caja.latMin)
+        .lte('latitud', caja.latMax)
+        .gte('longitud', caja.lngMin)
+        .lte('longitud', caja.lngMax);
+    }
 
     if (categoria && categoria !== 'Todos') {
       const categoriaDb = CATEGORIA_APP_A_DB[categoria] ?? categoria.toLowerCase();
@@ -150,6 +169,21 @@ export const objetosService = {
       throw error;
     }
 
+    return (data || []).map(normalizarObjeto);
+  },
+
+  /** Solo los objetos publicados por `usuarioId` (pestaña Mi perfil) */
+  async obtenerMisObjetos(usuarioId: string): Promise<Objeto[]> {
+    const { data, error } = await supabase
+      .from('objetos')
+      .select('*')
+      .eq('id_usuario_propietario', usuarioId)
+      .order('fecha_publicacion', { ascending: false });
+
+    if (error) {
+      console.error('Error al obtener mis objetos:', error);
+      throw error;
+    }
     return (data || []).map(normalizarObjeto);
   },
 
@@ -180,6 +214,10 @@ export const objetosService = {
       user?.email ||
       nuevoObjeto.usuarioNombre ||
       'Vecino';
+    // El objeto se lleva una copia de la ubicación del dueño (para el radio),
+    // redondeada a ~100 m por privacidad, y su zona para mostrarla
+    const perfil = perfilDesdeUsuario(user);
+    const coordenadas = perfil?.coordenadas ? redondearCoordenadas(perfil.coordenadas) : null;
 
     // Columnas REALES de la tabla objetos (orden del Table Editor):
     // id_objeto (uuid, se omite: Postgres lo genera), id_usuario_propietario
@@ -201,6 +239,9 @@ export const objetosService = {
       fecha_publicacion: new Date().toISOString(),
       propietario_id: usuarioIdFinal || null, // columna espejo que trae la tabla
       nombre: usuarioNombreFinal,
+      zona: perfil?.zona || null,
+      latitud: coordenadas?.latitud ?? null,
+      longitud: coordenadas?.longitud ?? null,
     };
 
     const { data, error } = await supabase

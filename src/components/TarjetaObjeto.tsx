@@ -6,6 +6,7 @@ import { Colors } from '@/constants/colors';
 import { Fonts } from '@/constants/fonts';
 import { Objeto } from '@/types/objeto';
 import { ObjetoImagen } from '@/components/ObjetoImagen';
+import { formatearDistancia } from '@/utils/distancia';
 
 interface TarjetaObjetoProps {
   objeto: Objeto;
@@ -24,6 +25,15 @@ export function TarjetaObjeto({ objeto, altoImagen }: TarjetaObjetoProps) {
   const abrirDetalle = () => router.push(`/catalogo/${objeto.id}`);
   const esPrestamo = objeto.tipo !== 'intercambio';
   const inicial = (objeto.usuarioNombre || 'V').charAt(0).toUpperCase();
+  // "Montebello · a 1,2 km": barrio (sin la ciudad, la tarjeta es angosta) +
+  // distancia. Nunca la dirección exacta. Sin datos se muestra la categoría
+  const barrio = objeto.zona?.split(',')[0].trim();
+  const ubicacion = [
+    barrio ? `📍 ${barrio}` : null,
+    objeto.distanciaKm != null ? formatearDistancia(objeto.distanciaKm) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <TouchableOpacity style={styles.card} onPress={abrirDetalle} activeOpacity={0.9}>
@@ -42,7 +52,7 @@ export function TarjetaObjeto({ objeto, altoImagen }: TarjetaObjetoProps) {
             {objeto.usuarioNombre}
           </Text>
           <Text style={styles.duenoDetalle} numberOfLines={1}>
-            {objeto.categoria}
+            {ubicacion || objeto.categoria}
           </Text>
         </View>
         <TouchableOpacity style={styles.boton} onPress={abrirDetalle} activeOpacity={0.85}>

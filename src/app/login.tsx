@@ -87,7 +87,13 @@ export default function Login() {
               />
             </View>
 
-            <Pressable style={styles.forgot}>
+            <Pressable
+              style={styles.forgot}
+              hitSlop={8}
+              onPress={() =>
+                router.push({ pathname: "/recuperar", params: { email: email.trim() } })
+              }
+            >
               <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
 

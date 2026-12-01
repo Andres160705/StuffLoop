@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   StyleSheet,
   Text,
@@ -19,9 +20,18 @@ import { CATEGORIAS_FILTRO } from '@/constants/categorias';
 import { MarcaHeader } from '@/components/MarcaHeader';
 import { TarjetaObjeto } from '@/components/TarjetaObjeto';
 import { BarraInferior } from '@/components/BarraInferior';
+import { EstadoUbicacion, FilaUbicacion } from '@/components/FilaUbicacion';
+import { SelectorRadio } from '@/components/SelectorRadio';
+import { useUsuario } from '@/hooks/use-usuario';
+import { perfilService } from '@/services/perfilService';
+import { obtenerUbicacionActual } from '@/services/ubicacionService';
+import { cajaAlrededor, filtrarPorRadio } from '@/utils/distancia';
 
 // En pantallas grandes (tablet/web) el contenido se centra en una columna tipo móvil
 const ANCHO_MAXIMO = 560;
+
+/** Radios rápidos del catálogo (km); el del perfil se agrega si no está */
+const RADIOS_RAPIDOS = [1, 3, 5, 10];
 
 interface PantallaCatalogoProps {
   /** "intercambio" muestra solo los objetos que se ofrecen para trueque */
@@ -35,32 +45,94 @@ interface PantallaCatalogoProps {
  */
 export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
   const { width } = useWindowDimensions();
+  const { perfil, cargando: cargandoUsuario } = useUsuario();
   const [objetos, setObjetos] = useState<Objeto[]>([]);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
+  // undefined = seguir el radio guardado en el perfil; al tocar un botón se
+  // muestra al instante mientras se guarda en la cuenta
+  const [radioElegido, setRadioElegido] = useState<number | null | undefined>(undefined);
+  const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>('sin');
 
   // "actualizar" cambia cuando se publica un objeto y se quiere refrescar la lista
   const { actualizar } = useLocalSearchParams<{ actualizar?: string }>();
 
+  const latitud = perfil?.coordenadas?.latitud;
+  const longitud = perfil?.coordenadas?.longitud;
+  const tieneUbicacion = latitud != null && longitud != null;
+  const radio = radioElegido !== undefined ? radioElegido : (perfil?.radioKm ?? null);
+  // Sin ubicación del usuario no hay distancia que medir: se ve "Todos"
+  const radioEfectivo = tieneUbicacion ? radio : null;
+
+  // React Compiler memoiza esto solo (experiments.reactCompiler en app.json)
+  const radioPerfil = perfil?.radioKm ?? null;
+  const kms =
+    radioPerfil != null && !RADIOS_RAPIDOS.includes(radioPerfil)
+      ? [...RADIOS_RAPIDOS, radioPerfil].sort((a, b) => a - b)
+      : RADIOS_RAPIDOS;
+  const opcionesRadio: (number | null)[] = [...kms, null];
+
   useEffect(() => {
+    // Hasta saber la ubicación/radio del usuario no se consulta (evita
+    // cargar "Todos" y enseguida recargar con el radio)
+    if (cargandoUsuario) return;
+    let cancelado = false;
+
     // Debounce: espera 400ms tras el último cambio antes de consultar Supabase
-    const temporizador = setTimeout(() => {
-      cargarObjetos();
+    const temporizador = setTimeout(async () => {
+      try {
+        setCargando(true);
+        const centro = latitud != null && longitud != null ? { latitud, longitud } : null;
+        const caja = centro && radioEfectivo != null ? cajaAlrededor(centro, radioEfectivo) : null;
+        const data = await objetosService.obtenerObjetos(categoriaSeleccionada, busqueda, caja);
+        const delModo = modo === 'intercambio' ? data.filter((o) => o.tipo === 'intercambio') : data;
+        if (!cancelado) setObjetos(filtrarPorRadio(delModo, centro, radioEfectivo));
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (!cancelado) setCargando(false);
+      }
     }, 400);
 
-    return () => clearTimeout(temporizador);
-  }, [categoriaSeleccionada, busqueda, actualizar]);
+    return () => {
+      cancelado = true;
+      clearTimeout(temporizador);
+    };
+  }, [categoriaSeleccionada, busqueda, actualizar, modo, cargandoUsuario, latitud, longitud, radioEfectivo]);
 
-  const cargarObjetos = async () => {
+  const cambiarRadio = (valor: number | null) => {
+    setRadioElegido(valor);
+    // UPDATE en la cuenta: el radio queda guardado para la próxima vez
+    perfilService.guardarRadio(valor).catch((error) => {
+      console.error('No se pudo guardar el radio:', error);
+    });
+  };
+
+  const activarUbicacion = async () => {
+    if (!perfil) return;
+    setEstadoUbicacion('buscando');
+    const resultado = await obtenerUbicacionActual();
+    if (!resultado.ok) {
+      setEstadoUbicacion(resultado.motivo === 'permiso' ? 'negada' : 'sin');
+      if (resultado.motivo === 'error') {
+        Alert.alert('No se pudo obtener tu ubicación', resultado.mensaje);
+      }
+      return;
+    }
     try {
-      setCargando(true);
-      const data = await objetosService.obtenerObjetos(categoriaSeleccionada, busqueda);
-      setObjetos(modo === 'intercambio' ? data.filter((o) => o.tipo === 'intercambio') : data);
+      // Guarda la ubicación en la cuenta (y en sus objetos ya publicados);
+      // useUsuario recibe USER_UPDATED y la lista se recarga con el radio
+      await perfilService.guardarPerfil({
+        nombre: perfil.nombre,
+        zona: perfil.zona || resultado.zona || '',
+        coordenadas: resultado.coordenadas,
+        radioKm: perfil.radioKm,
+      });
+      setEstadoUbicacion('lista');
     } catch (error) {
-      console.error(error);
-    } finally {
-      setCargando(false);
+      setEstadoUbicacion('sin');
+      Alert.alert('No se pudo guardar tu ubicación', (error as Error)?.message ?? '');
     }
   };
 
@@ -70,12 +142,25 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
 
   const titulo = modo === 'intercambio' ? 'Disponibles para intercambio' : 'Artículos disponibles';
   const textoVacio =
-    modo === 'intercambio'
-      ? 'Nadie ha publicado objetos para intercambio con estos filtros. Publica el tuyo con el botón +.'
-      : 'No hay objetos con estos filtros. Prueba otra categoría o publica el tuyo con el botón +.';
+    radioEfectivo != null
+      ? `No hay objetos a menos de ${radioEfectivo} km. Prueba un radio mayor.`
+      : modo === 'intercambio'
+        ? 'Nadie ha publicado objetos para intercambio con estos filtros. Publica el tuyo con el botón +.'
+        : 'No hay objetos con estos filtros. Prueba otra categoría o publica el tuyo con el botón +.';
 
   const encabezadoLista = (
     <>
+      {/* Usuarios sin ubicación (Google, o negaron el permiso al registrarse) */}
+      {!cargandoUsuario && !tieneUbicacion && (
+        <View style={styles.aviso}>
+          <FilaUbicacion
+            estado={estadoUbicacion}
+            onPress={activarUbicacion}
+            textoSin="Activa tu ubicación para ver objetos cerca de ti"
+          />
+        </View>
+      )}
+
       {/* Buscador */}
       <View style={styles.buscador}>
         <Ionicons name="search" size={20} color={Colors.textSoft} />
@@ -90,6 +175,14 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
           autoCapitalize="none"
         />
       </View>
+
+      {/* Radio de búsqueda (se guarda en la cuenta al cambiarlo) */}
+      <SelectorRadio
+        valor={radioEfectivo}
+        opciones={opcionesRadio}
+        deshabilitado={!tieneUbicacion}
+        onCambiar={cambiarRadio}
+      />
 
       {/* Categorías */}
       <FlatList
@@ -161,6 +254,7 @@ const styles = StyleSheet.create({
   // Columna centrada con ancho máximo: en móvil ocupa todo el ancho
   contenido: { flex: 1, width: '100%', maxWidth: ANCHO_MAXIMO, alignSelf: 'center' },
   lista: { paddingHorizontal: 16, paddingBottom: 24 },
+  aviso: { marginBottom: 12 },
   buscador: {
     flexDirection: 'row',
     alignItems: 'center',

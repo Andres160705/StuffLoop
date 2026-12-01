@@ -41,6 +41,12 @@
           "cameraPermission": "StuffLoop usa la cámara para tomar fotos de tus objetos.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "StuffLoop usa tu ubicación para mostrarte objetos de vecinos cercanos."
+        }
       ]
     ],
     "experiments": {
