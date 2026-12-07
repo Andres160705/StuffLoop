@@ -47,7 +47,9 @@
         {
           "locationWhenInUsePermission": "StuffLoop usa tu ubicación para mostrarte objetos de vecinos cercanos."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

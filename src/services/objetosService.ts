@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
-import { supabase } from '../supabase';
-import { Objeto, TipoPublicacion } from '../types/objeto';
 import { CATEGORIA_APP_A_DB, CATEGORIA_DB_A_APP } from '../constants/categorias';
 import { perfilDesdeUsuario } from '../hooks/use-usuario';
+import { supabase } from '../supabase';
+import { Objeto, TipoPublicacion } from '../types/objeto';
 import { redondearCoordenadas, type Caja } from '../utils/distancia';
 
 // Mapa de modalidades: la app habla "prestamo/intercambio", pero el enum
@@ -256,7 +256,62 @@ export const objetosService = {
     }
 
     return normalizarObjeto(data);
-  }
+  },
+
+  /** Actualiza los campos editables de una publicación existente */
+  async actualizarObjeto(
+    id: string,
+    datos: Partial<{
+      titulo: string;
+      descripcion: string;
+      categoria: string;
+      tipo: TipoPublicacion;
+      condiciones: string;
+      diasMaxPrestamo: number | null;
+      imagenUrl: string;
+    }>
+  ): Promise<Objeto> {
+    const payload: Record<string, any> = {};
+
+    if (datos.titulo !== undefined) payload.titulo = datos.titulo;
+    if (datos.descripcion !== undefined) payload.descripcion = datos.descripcion;
+    if (datos.categoria !== undefined) {
+      payload.categoria = CATEGORIA_APP_A_DB[datos.categoria] ?? datos.categoria.toLowerCase();
+    }
+    if (datos.tipo !== undefined) {
+      payload.modalidad = MODALIDAD_APP_A_DB[datos.tipo] || 'prestamo';
+    }
+    if (datos.condiciones !== undefined) payload.condicion = datos.condiciones;
+    if (datos.diasMaxPrestamo !== undefined) payload.dias_max_prestamo = datos.diasMaxPrestamo;
+    if (datos.imagenUrl !== undefined) payload.foto_url = datos.imagenUrl;
+
+    const { data, error } = await supabase
+      .from('objetos')
+      .update(payload)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error(`Error al actualizar objeto ${id}:`, error);
+      throw error;
+    }
+
+    return normalizarObjeto(data);
+  },
+
+  /** Elimina definitivamente una publicación de la tabla objetos */
+  async eliminarObjeto(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('objetos')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error(`Error al eliminar objeto ${id}:`, error);
+      throw error;
+    }
+  },
 };
 
 export default objetosService;
