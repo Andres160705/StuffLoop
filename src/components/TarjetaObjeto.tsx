@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors } from '../constants/colors';
+import { Presionado, Radio, Sombra } from '../constants/diseno';
 import { Fonts } from '../constants/fonts';
 import { useUsuario } from '../hooks/use-usuario';
 import { objetosService } from '../services/objetosService';
 import { Objeto } from '../types/objeto';
 import { formatearDistancia } from '../utils/distancia';
+import { InsigniaTipo } from './InsigniaTipo';
 import { ObjetoImagen } from './ObjetoImagen';
+import { Boton } from './ui/Boton';
 
 interface TarjetaObjetoProps {
   objeto: Objeto;
@@ -28,7 +31,7 @@ export function TarjetaObjeto({ objeto, altoImagen, onEliminado }: TarjetaObjeto
 
   const barrio = objeto.zona?.split(',')[0].trim();
   const ubicacion = [
-    barrio ? `📍 ${barrio}` : null,
+    barrio || null,
     objeto.distanciaKm != null ? formatearDistancia(objeto.distanciaKm) : null,
   ]
     .filter(Boolean)
@@ -65,8 +68,20 @@ export function TarjetaObjeto({ objeto, altoImagen, onEliminado }: TarjetaObjeto
 
   return (
     <View style={styles.card}>
-      <Pressable onPress={abrirDetalle}>
-        <ObjetoImagen uri={objeto.imagenUrl} style={[styles.imagen, { height: altoImagen }]} />
+      {/* Foto + título: toda la zona superior abre el detalle */}
+      <Pressable
+        onPress={abrirDetalle}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver ${objeto.titulo}`}
+        style={({ pressed }) => pressed && Presionado}
+      >
+        <View>
+          <ObjetoImagen uri={objeto.imagenUrl} style={[styles.imagen, { height: altoImagen }]} />
+          <View style={styles.insignias}>
+            <InsigniaTipo tipo={objeto.tipo} />
+          </View>
+        </View>
+        <Text style={styles.categoria}>{objeto.categoria}</Text>
         <Text style={styles.titulo} numberOfLines={2}>
           {objeto.titulo}
         </Text>
@@ -80,46 +95,42 @@ export function TarjetaObjeto({ objeto, altoImagen, onEliminado }: TarjetaObjeto
           <Text style={styles.duenoNombre} numberOfLines={1}>
             {objeto.usuarioNombre}
           </Text>
-          <Text style={styles.duenoDetalle} numberOfLines={1}>
-            {ubicacion || objeto.categoria}
-          </Text>
+          {!!ubicacion && (
+            <View style={styles.ubicacionFila}>
+              <Ionicons name="location-outline" size={12} color={Colors.textSoft} />
+              <Text style={styles.duenoDetalle} numberOfLines={1}>
+                {ubicacion}
+              </Text>
+            </View>
+          )}
         </View>
 
         {esMio ? (
           <View style={styles.accionesPropias}>
-            <TouchableOpacity
-              style={styles.botonEditar}
+            <Boton
+              titulo="Editar"
+              icono="create-outline"
+              variante="suave"
+              tamano="compacto"
               onPress={manejarEditar}
-              activeOpacity={0.85}
-              disabled={eliminando}
-            >
-              <Ionicons name="create-outline" size={16} color={Colors.primary} />
-              <Text style={styles.botonEditarTexto}>Editar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.botonEliminar}
+              deshabilitado={eliminando}
+            />
+            <Boton
+              titulo="Eliminar"
+              icono="trash-outline"
+              variante="peligro"
+              tamano="compacto"
               onPress={confirmarEliminacion}
-              activeOpacity={0.85}
-              disabled={eliminando}
-            >
-              <Ionicons name="trash-outline" size={16} color={Colors.error} />
-              <Text style={styles.botonEliminarTexto}>
-                {eliminando ? '...' : 'Eliminar'}
-              </Text>
-            </TouchableOpacity>
+              cargando={eliminando}
+            />
           </View>
         ) : (
-          <TouchableOpacity style={styles.boton} onPress={abrirDetalle} activeOpacity={0.85}>
-            <Ionicons
-              name={esPrestamo ? 'calendar-outline' : 'swap-horizontal-outline'}
-              size={18}
-              color="#FFF"
-            />
-            <Text style={styles.botonTexto}>
-              {esPrestamo ? 'Solicitar préstamo' : 'Proponer intercambio'}
-            </Text>
-          </TouchableOpacity>
+          <Boton
+            titulo={esPrestamo ? 'Solicitar préstamo' : 'Proponer intercambio'}
+            icono={esPrestamo ? 'calendar-outline' : 'swap-horizontal-outline'}
+            tamano="compacto"
+            onPress={abrirDetalle}
+          />
         )}
       </View>
     </View>
@@ -129,84 +140,53 @@ export function TarjetaObjeto({ objeto, altoImagen, onEliminado }: TarjetaObjeto
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 16,
+    borderRadius: Radio.lg,
     padding: 12,
     marginBottom: 16,
+    ...Sombra.tarjeta,
   },
-  imagen: { width: '100%', borderRadius: 12, backgroundColor: Colors.background },
+  imagen: { width: '100%', borderRadius: Radio.md, backgroundColor: Colors.background },
+  insignias: { position: 'absolute', top: 10, left: 10 },
+  categoria: {
+    fontFamily: Fonts.semibold,
+    fontSize: 12,
+    color: Colors.primary,
+    marginTop: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   titulo: {
     fontFamily: Fonts.extrabold,
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 20,
+    lineHeight: 26,
     color: Colors.text,
-    marginTop: 14,
-    marginBottom: 10,
+    marginTop: 2,
+    marginBottom: 12,
   },
   duenoCaja: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.inputBg,
-    borderRadius: 12,
+    backgroundColor: Colors.background,
+    borderRadius: Radio.md,
     padding: 10,
     gap: 10,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: Colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarTexto: { fontFamily: Fonts.bold, fontSize: 18, color: '#FFF' },
-  duenoTextos: { flex: 1 },
+  avatarTexto: { fontFamily: Fonts.bold, fontSize: 16, color: '#FFF' },
+  duenoTextos: { flex: 1, minWidth: 0 },
   duenoNombre: { fontFamily: Fonts.bold, fontSize: 14, color: Colors.text },
-  duenoDetalle: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.textSoft, marginTop: 1 },
-  boton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    minHeight: 40,
-  },
-  botonTexto: { fontFamily: Fonts.bold, fontSize: 13, color: '#FFF' },
+  ubicacionFila: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
+  duenoDetalle: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 12, color: Colors.textSoft },
   accionesPropias: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  botonEditar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#E6F4F0',
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 40,
-  },
-  botonEditarTexto: {
-    fontFamily: Fonts.bold,
-    fontSize: 12,
-    color: Colors.primary,
-  },
-  botonEliminar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FCE8E6',
-    borderWidth: 1,
-    borderColor: Colors.error,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 40,
-  },
-  botonEliminarTexto: {
-    fontFamily: Fonts.bold,
-    fontSize: 12,
-    color: Colors.error,
   },
 });

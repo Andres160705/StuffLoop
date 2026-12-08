@@ -10,7 +10,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -20,7 +19,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { Entrada } from "@/components/ui/Entrada";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Boton } from "@/components/ui/Boton";
+import { Radio, Sombra } from "@/constants/diseno";
 
 export default function Register() {
   const router = useRouter();
@@ -137,7 +139,7 @@ export default function Register() {
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.header}>
+          <Entrada style={styles.header}>
             <View style={styles.logo}>
               <Ionicons name="person-add-outline" size={30} color="#fff" />
             </View>
@@ -145,9 +147,9 @@ export default function Register() {
             <Text style={styles.subtitle}>
               Únete a la comunidad de tu barrio
             </Text>
-          </View>
+          </Entrada>
 
-          <View style={styles.card}>
+          <Entrada retraso={90} style={styles.card}>
             <View style={styles.fields}>
               <AuthField
                 icon="person-outline"
@@ -191,27 +193,16 @@ export default function Register() {
               />
             </View>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                (pressed || loading) && { opacity: 0.85 },
-              ]}
-              onPress={handleRegister}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Crear cuenta</Text>
-              )}
-            </Pressable>
+            <Boton titulo="Crear cuenta" onPress={handleRegister} cargando={loading} />
             <GoogleButton />
-          </View>
+          </Entrada>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>¿Ya tienes cuenta? </Text>
-            <Link href="/login" style={styles.footerLink}>
-              Inicia sesión
+            <Link href="/login" asChild>
+              <Pressable hitSlop={12} accessibilityRole="link">
+                <Text style={styles.footerLink}>Inicia sesión</Text>
+              </Pressable>
             </Link>
           </View>
         </ScrollView>
@@ -227,28 +218,22 @@ const styles = StyleSheet.create({
   logo: {
     width: 64,
     height: 64,
-    borderRadius: 16,
+    borderRadius: Radio.xl,
     backgroundColor: Colors.primary,
+    ...Sombra.flotante,
     alignItems: "center",
     justifyContent: "center",
   },
-  brand: { fontFamily: Fonts.extrabold, fontSize: 28, color: Colors.primary, marginTop: 12 },
+  brand: { fontFamily: Fonts.extrabold, fontSize: 26, color: Colors.primary, marginTop: 14 },
   subtitle: { fontFamily: Fonts.medium, color: Colors.textSoft, marginTop: 4 },
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
+    borderRadius: Radio.xl,
     padding: 20,
+    ...Sombra.tarjeta,
   },
   fields: { gap: 12, marginBottom: 22 },
-  button: {
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: { fontFamily: Fonts.bold, color: "#fff", fontSize: 16 },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 24 },
+  footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 24 },
   footerText: { fontFamily: Fonts.regular, color: Colors.textSoft },
   footerLink: { fontFamily: Fonts.bold, color: Colors.primary },
 });

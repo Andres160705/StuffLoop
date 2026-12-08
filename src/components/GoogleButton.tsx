@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Boton } from '@/components/ui/Boton';
 import { signInWithGoogle } from '@/googleAuth';
 import { Colors } from '@/constants/colors';
 import { Fonts } from '@/constants/fonts';
@@ -56,42 +56,21 @@ export default function GoogleButton() {
         <View style={styles.line} />
       </View>
 
-      <Pressable
-        style={({ pressed }) => [
-          styles.button,
-          (pressed || loading) && { opacity: 0.85 },
-        ]}
+      <Boton
+        titulo="Continuar con Google"
+        variante="contorno"
+        icono="logo-google"
+        colorIcono="#DB4437"
         onPress={handlePress}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color={Colors.primary} />
-        ) : (
-          <>
-            <Ionicons name="logo-google" size={20} color="#DB4437" />
-            <Text style={styles.text}>Continuar con Google</Text>
-          </>
-        )}
-      </Pressable>
+        cargando={loading}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { width: '100%' },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 18 },
   line: { flex: 1, height: 1, backgroundColor: Colors.border },
-  dividerText: { fontFamily: Fonts.regular, marginHorizontal: 10, color: Colors.textSoft, fontSize: 13 },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: Colors.card,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-  },
-  text: { fontFamily: Fonts.bold, color: Colors.text, fontSize: 15 },
+  dividerText: { fontFamily: Fonts.medium, marginHorizontal: 12, color: Colors.textSoft, fontSize: 13 },
 });

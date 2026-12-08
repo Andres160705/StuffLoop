@@ -1,4 +1,10 @@
 import { CatalogoHeader } from "@/components/CatalogoHeader";
+import { InsigniaTipo } from "@/components/InsigniaTipo";
+import { Boton } from "@/components/ui/Boton";
+import { CampoTexto } from "@/components/ui/CampoTexto";
+import { Chip } from "@/components/ui/Chip";
+import { Segmentado } from "@/components/ui/Segmentado";
+import { Presionado, Radio, Sombra } from "@/constants/diseno";
 import { ObjetoImagen } from "@/components/ObjetoImagen";
 import { useUsuario } from "@/hooks/use-usuario";
 import { distanciaKm, formatearDistancia } from "@/utils/distancia";
@@ -12,11 +18,10 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -89,8 +94,8 @@ export default function DetalleObjeto() {
 
   const solicitarObjeto = () => {
     Alert.alert(
-      "Funcion en desarrollo",
-      "Funcion en desarrollo pronto se podra enviar una solicitud",
+      "Función en desarrollo",
+      "Muy pronto podrás enviar una solicitud al dueño desde aquí.",
     );
   };
 
@@ -227,7 +232,9 @@ export default function DetalleObjeto() {
         </View>
       ) : !objeto ? (
         <View style={styles.center}>
-          <Ionicons name="cube-outline" size={48} color={Colors.muted} />
+          <View style={styles.vacioIcono}>
+            <Ionicons name="cube-outline" size={32} color={Colors.primary} />
+          </View>
           <Text style={styles.noEncontrado}>Objeto no encontrado.</Text>
         </View>
       ) : modoEdicion && esMio ? (
@@ -238,11 +245,12 @@ export default function DetalleObjeto() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.card}>
-            <Text style={styles.label}>Foto del artículo</Text>
-            <TouchableOpacity
-              style={[styles.fotoBox, { height: altoImagen }]}
+            <Text style={[styles.label, styles.labelPrimero]}>Foto del artículo</Text>
+            <Pressable
+              style={({ pressed }) => [styles.fotoBox, { height: altoImagen }, pressed && Presionado]}
               onPress={seleccionarImagen}
-              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Cambiar foto"
             >
               {nuevaFoto?.uri || objeto.imagenUrl ? (
                 <>
@@ -257,206 +265,130 @@ export default function DetalleObjeto() {
                 </>
               ) : (
                 <View style={styles.sinFoto}>
-                  <Ionicons name="image-outline" size={32} color={Colors.muted} />
+                  <Ionicons name="image-outline" size={32} color={Colors.primary} />
                   <Text style={styles.sinFotoTexto}>Toca para agregar una foto</Text>
                 </View>
               )}
-            </TouchableOpacity>
+            </Pressable>
 
             <Text style={styles.label}>Título *</Text>
-            <TextInput
-              style={styles.input}
+            <CampoTexto
               value={titulo}
               onChangeText={setTitulo}
               placeholder="Ej. Taladro percutor Bosch"
-              placeholderTextColor={Colors.placeholder}
             />
 
             <Text style={styles.label}>Modalidad</Text>
-            <View style={styles.filaModalidad}>
-              <TouchableOpacity
-                style={[
-                  styles.opcionModalidad,
-                  tipo === "prestamo" && styles.opcionModalidadActiva,
-                ]}
-                onPress={() => setTipo("prestamo")}
-              >
-                <Ionicons
-                  name="calendar-outline"
-                  size={18}
-                  color={tipo === "prestamo" ? "#FFF" : Colors.textSoft}
-                />
-                <Text
-                  style={[
-                    styles.opcionModalidadTexto,
-                    tipo === "prestamo" && styles.opcionModalidadTextoActiva,
-                  ]}
-                >
-                  Préstamo
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.opcionModalidad,
-                  tipo === "intercambio" && styles.opcionModalidadActiva,
-                ]}
-                onPress={() => setTipo("intercambio")}
-              >
-                <Ionicons
-                  name="swap-horizontal-outline"
-                  size={18}
-                  color={tipo === "intercambio" ? "#FFF" : Colors.textSoft}
-                />
-                <Text
-                  style={[
-                    styles.opcionModalidadTexto,
-                    tipo === "intercambio" && styles.opcionModalidadTextoActiva,
-                  ]}
-                >
-                  Intercambio
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <Segmentado
+              valor={tipo}
+              onCambiar={setTipo}
+              opciones={[
+                { valor: "prestamo", texto: "Préstamo", icono: "calendar-outline" },
+                { valor: "intercambio", texto: "Intercambio", icono: "swap-horizontal-outline" },
+              ]}
+            />
 
             {tipo === "prestamo" && (
               <>
                 <Text style={styles.label}>Días máximos de préstamo</Text>
-                <TextInput
-                  style={styles.input}
+                <CampoTexto
                   value={diasMaxPrestamo}
                   onChangeText={setDiasMaxPrestamo}
                   placeholder="Ej. 5"
-                  placeholderTextColor={Colors.placeholder}
-                  keyboardType="numeric"
+                  keyboardType="number-pad"
                 />
               </>
             )}
 
             <Text style={styles.label}>Categoría</Text>
             <View style={styles.categoriasWrap}>
-              {categoriasDisponibles.map((cat) => {
-                const activa = categoria === cat;
-                return (
-                  <TouchableOpacity
-                    key={cat}
-                    style={[
-                      styles.chipCategoria,
-                      activa && styles.chipCategoriaActiva,
-                    ]}
-                    onPress={() => setCategoria(cat)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipCategoriaTexto,
-                        activa && styles.chipCategoriaTextoActiva,
-                      ]}
-                    >
-                      {cat}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {categoriasDisponibles.map((cat) => (
+                <Chip
+                  key={cat}
+                  texto={cat}
+                  activo={categoria === cat}
+                  onPress={() => setCategoria(cat)}
+                />
+              ))}
             </View>
 
             <Text style={styles.label}>Descripción</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
+            <CampoTexto
               value={descripcion}
               onChangeText={setDescripcion}
-              placeholder="Describe el estado del artículo..."
-              placeholderTextColor={Colors.placeholder}
+              placeholder="Describe el estado del artículo…"
               multiline
               numberOfLines={4}
-              textAlignVertical="top"
             />
 
             <Text style={styles.label}>Condiciones de entrega</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
+            <CampoTexto
               value={condiciones}
               onChangeText={setCondiciones}
               placeholder="Ej. Entregar limpio y en el mismo punto"
-              placeholderTextColor={Colors.placeholder}
               multiline
               numberOfLines={3}
-              textAlignVertical="top"
+              style={styles.areaCorta}
             />
 
-            <TouchableOpacity
-              style={[styles.button, guardando && { opacity: 0.7 }]}
+            <Boton
+              titulo="Guardar cambios"
+              icono="checkmark-circle-outline"
               onPress={manejarGuardar}
-              disabled={guardando}
-              activeOpacity={0.8}
-            >
-              {guardando ? (
-                <ActivityIndicator color="#FFF" />
-              ) : (
-                <>
-                  <Ionicons name="checkmark-circle-outline" size={20} color="#FFF" />
-                  <Text style={styles.buttonText}>Guardar cambios</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.botonCancelarEdicion}
+              cargando={guardando}
+              estilo={styles.botonPrincipal}
+            />
+            <Boton
+              titulo="Cancelar edición"
+              variante="texto"
+              tamano="normal"
               onPress={() => {
                 rellenarFormulario(objeto);
                 setModoEdicion(false);
               }}
-              disabled={guardando}
-            >
-              <Text style={styles.botonCancelarEdicionTexto}>Cancelar edición</Text>
-            </TouchableOpacity>
+              deshabilitado={guardando}
+              estilo={styles.botonCancelar}
+            />
           </View>
         </ScrollView>
       ) : (
         /* ================= VISTA DE DETALLE NORMAL ================= */
         <ScrollView style={styles.scroll} contentContainerStyle={styles.contenido}>
           <View style={styles.card}>
-            <ObjetoImagen
-              uri={objeto.imagenUrl}
-              style={[styles.image, { height: altoImagen }]}
-            />
-
-            <View style={styles.etiquetas}>
-              <View style={styles.etiqueta}>
-                <Ionicons
-                  name={
-                    esPrestamo ? "calendar-outline" : "swap-horizontal-outline"
-                  }
-                  size={14}
-                  color={Colors.primary}
-                />
-                <Text style={styles.etiquetaTexto}>
-                  {esPrestamo ? "Préstamo" : "Intercambio"}
-                </Text>
-              </View>
-              <View style={styles.etiqueta}>
-                <Text style={styles.etiquetaTexto}>{objeto.categoria}</Text>
+            <View>
+              <ObjetoImagen
+                uri={objeto.imagenUrl}
+                style={[styles.image, { height: altoImagen }]}
+              />
+              <View style={styles.insignia}>
+                <InsigniaTipo tipo={objeto.tipo} />
               </View>
             </View>
 
-            <Text style={styles.title}>{objeto.titulo}</Text>
+            <View style={styles.cuerpo}>
+              <Text style={styles.categoria}>{objeto.categoria}</Text>
+              <Text style={styles.title}>{objeto.titulo}</Text>
 
-            <Text style={styles.sectionTitle}>Descripción</Text>
-            <Text style={styles.description}>{objeto.descripcion}</Text>
+              {!!objeto.diasMaxPrestamo && esPrestamo && (
+                <View style={styles.dato}>
+                  <Ionicons name="time-outline" size={16} color={Colors.primary} />
+                  <Text style={styles.datoTexto}>
+                    Préstamo de hasta {objeto.diasMaxPrestamo}{" "}
+                    {objeto.diasMaxPrestamo === 1 ? "día" : "días"}
+                  </Text>
+                </View>
+              )}
 
-            <Text style={styles.sectionTitle}>Condiciones de entrega</Text>
-            <Text style={styles.description}>
-              {objeto.condiciones || "Sin condiciones específicas."}
-            </Text>
+              <View style={styles.separador} />
 
-            {!!objeto.diasMaxPrestamo && esPrestamo && (
-              <>
-                <Text style={styles.sectionTitle}>Tiempo máximo de préstamo</Text>
-                <Text style={styles.description}>
-                  {objeto.diasMaxPrestamo}{" "}
-                  {objeto.diasMaxPrestamo === 1 ? "día" : "días"}
-                </Text>
-              </>
-            )}
+              <Text style={styles.sectionTitle}>Descripción</Text>
+              <Text style={styles.description}>{objeto.descripcion}</Text>
+
+              <Text style={styles.sectionTitle}>Condiciones de entrega</Text>
+              <Text style={styles.description}>
+                {objeto.condiciones || "Sin condiciones específicas."}
+              </Text>
+            </View>
 
             <View style={styles.ownerCard}>
               <View style={styles.ownerAvatar}>
@@ -464,11 +396,18 @@ export default function DetalleObjeto() {
                   {(objeto.usuarioNombre || "V").charAt(0).toUpperCase()}
                 </Text>
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={styles.ownerTextos}>
                 <Text style={styles.ownerTitle}>Publicado por</Text>
-                <Text style={styles.ownerName}>{objeto.usuarioNombre}</Text>
+                <Text style={styles.ownerName} numberOfLines={1}>
+                  {objeto.usuarioNombre}
+                </Text>
                 {!!ubicacionTexto && (
-                  <Text style={styles.ownerZona}>📍 {ubicacionTexto}</Text>
+                  <View style={styles.ownerZonaFila}>
+                    <Ionicons name="location-outline" size={13} color={Colors.textSoft} />
+                    <Text style={styles.ownerZona} numberOfLines={1}>
+                      {ubicacionTexto}
+                    </Text>
+                  </View>
                 )}
               </View>
             </View>
@@ -487,53 +426,30 @@ export default function DetalleObjeto() {
 
             {esMio ? (
               <View style={styles.accionesPropias}>
-                <TouchableOpacity
-                  style={styles.buttonEditar}
+                <Boton
+                  titulo="Editar"
+                  icono="create-outline"
+                  variante="suave"
                   onPress={() => setModoEdicion(true)}
-                  activeOpacity={0.8}
-                  disabled={eliminando}
-                >
-                  <Ionicons
-                    name="create-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-                  <Text style={styles.buttonEditarText}>Editar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.buttonEliminar}
+                  deshabilitado={eliminando}
+                  estilo={styles.accion}
+                />
+                <Boton
+                  titulo="Eliminar"
+                  icono="trash-outline"
+                  variante="peligro"
                   onPress={confirmarEliminacion}
-                  activeOpacity={0.8}
-                  disabled={eliminando}
-                >
-                  <Ionicons
-                    name="trash-outline"
-                    size={20}
-                    color={Colors.error}
-                  />
-                  <Text style={styles.buttonEliminarText}>
-                    {eliminando ? "Eliminando..." : "Eliminar"}
-                  </Text>
-                </TouchableOpacity>
+                  cargando={eliminando}
+                  estilo={styles.accion}
+                />
               </View>
             ) : (
-              <TouchableOpacity
-                style={styles.button}
+              <Boton
+                titulo={esPrestamo ? "Solicitar préstamo" : "Proponer intercambio"}
+                icono={esPrestamo ? "calendar-outline" : "swap-horizontal-outline"}
                 onPress={solicitarObjeto}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={
-                    esPrestamo ? "calendar-outline" : "swap-horizontal-outline"
-                  }
-                  size={20}
-                  color="#FFF"
-                />
-                <Text style={styles.buttonText}>
-                  {esPrestamo ? "Solicitar préstamo" : "Proponer intercambio"}
-                </Text>
-              </TouchableOpacity>
+                estilo={styles.botonPrincipal}
+              />
             )}
           </View>
         </ScrollView>
@@ -552,41 +468,62 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 32,
   },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: 12 },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: 14 },
+  vacioIcono: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Colors.primarySoft,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   noEncontrado: {
-    fontFamily: Fonts.regular,
+    fontFamily: Fonts.medium,
     color: Colors.textSoft,
     fontSize: 15,
   },
-  card: { backgroundColor: Colors.card, borderRadius: 16, padding: 12 },
-  image: { width: "100%", height: "100%", borderRadius: 12, backgroundColor: Colors.background },
-  etiquetas: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  etiqueta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: Colors.inputBg,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: Radio.lg,
+    padding: 12,
+    ...Sombra.tarjeta,
   },
-  etiquetaTexto: {
+  image: { width: "100%", height: "100%", borderRadius: Radio.md, backgroundColor: Colors.background },
+  insignia: { position: "absolute", top: 12, left: 12 },
+  cuerpo: { paddingHorizontal: 4 },
+  categoria: {
     fontFamily: Fonts.semibold,
     fontSize: 12,
     color: Colors.primary,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginTop: 16,
   },
   title: {
     fontFamily: Fonts.extrabold,
     fontSize: 26,
     lineHeight: 32,
     color: Colors.text,
-    marginTop: 8,
+    marginTop: 4,
   },
+  dato: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: Colors.primarySoft,
+    borderRadius: Radio.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 12,
+  },
+  datoTexto: { fontFamily: Fonts.semibold, fontSize: 13, color: Colors.primary },
+  separador: { height: 1, backgroundColor: Colors.border, marginTop: 18 },
   sectionTitle: {
     fontFamily: Fonts.bold,
     fontSize: 15,
     color: Colors.text,
-    marginTop: 18,
+    marginTop: 16,
     marginBottom: 4,
   },
   description: {
@@ -599,9 +536,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.inputBg,
+    backgroundColor: Colors.background,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: Radio.md,
     marginTop: 22,
   },
   ownerAvatar: {
@@ -613,19 +550,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   ownerInicial: { fontFamily: Fonts.bold, fontSize: 18, color: "#FFF" },
+  ownerTextos: { flex: 1, minWidth: 0 },
   ownerTitle: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.textSoft },
   ownerName: { fontFamily: Fonts.bold, fontSize: 16, color: Colors.text },
+  ownerZonaFila: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
   ownerZona: {
+    flexShrink: 1,
     fontFamily: Fonts.medium,
     fontSize: 13,
     color: Colors.textSoft,
-    marginTop: 2,
   },
   privacidad: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginTop: 8,
+    marginTop: 10,
     paddingHorizontal: 4,
   },
   privacidadTexto: {
@@ -634,70 +573,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSoft,
   },
-  button: {
-    flexDirection: "row",
-    gap: 8,
-    backgroundColor: Colors.primary,
-    minHeight: 54,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 12,
-    marginTop: 16,
-  },
-  buttonText: { fontFamily: Fonts.bold, color: "#FFF", fontSize: 16 },
+  botonPrincipal: { marginTop: 16 },
   accionesPropias: {
     flexDirection: "row",
     gap: 10,
-    marginTop: 12,
+    marginTop: 16,
   },
-  buttonEditar: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    backgroundColor: "#E6F4F0",
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    minHeight: 54,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 12,
-  },
-  buttonEditarText: {
-    fontFamily: Fonts.bold,
-    color: Colors.primary,
-    fontSize: 15,
-  },
-  buttonEliminar: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    backgroundColor: "#FCE8E6",
-    borderWidth: 1,
-    borderColor: Colors.error,
-    minHeight: 54,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 12,
-  },
-  buttonEliminarText: {
-    fontFamily: Fonts.bold,
-    color: Colors.error,
-    fontSize: 15,
-  },
+  accion: { flex: 1 },
   /* Estilos del formulario de edición */
   label: {
-    fontFamily: Fonts.bold,
+    fontFamily: Fonts.semibold,
     fontSize: 14,
     color: Colors.text,
-    marginBottom: 6,
-    marginTop: 14,
+    marginBottom: 8,
+    marginTop: 18,
   },
+  labelPrimero: { marginTop: 4 },
   fotoBox: {
     width: "100%",
-    borderRadius: 12,
+    borderRadius: Radio.md,
     backgroundColor: Colors.background,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Colors.border,
+    borderStyle: "dashed",
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
@@ -711,86 +609,21 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: "rgba(0, 0, 0, 0.65)",
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingVertical: 8,
+    borderRadius: Radio.pill,
   },
   badgeCambiarFotoTexto: {
     fontFamily: Fonts.bold,
-    fontSize: 12,
+    fontSize: 13,
     color: "#FFF",
   },
-  sinFoto: { alignItems: "center", gap: 6 },
+  sinFoto: { alignItems: "center", gap: 8 },
   sinFotoTexto: {
-    fontFamily: Fonts.regular,
-    fontSize: 13,
-    color: Colors.muted,
-  },
-  input: {
-    backgroundColor: Colors.inputBg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontFamily: Fonts.regular,
-    fontSize: 15,
-    color: Colors.text,
-  },
-  textArea: { minHeight: 84 },
-  filaModalidad: { flexDirection: "row", gap: 10 },
-  opcionModalidad: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.inputBg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  opcionModalidadActiva: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  opcionModalidadTexto: {
-    fontFamily: Fonts.bold,
+    fontFamily: Fonts.medium,
     fontSize: 14,
     color: Colors.textSoft,
   },
-  opcionModalidadTextoActiva: { color: "#FFF" },
+  areaCorta: { minHeight: 84 },
   categoriasWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chipCategoria: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: Colors.inputBg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipCategoriaActiva: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  chipCategoriaTexto: {
-    fontFamily: Fonts.regular,
-    fontSize: 13,
-    color: Colors.textSoft,
-  },
-  chipCategoriaTextoActiva: {
-    fontFamily: Fonts.bold,
-    color: "#FFF",
-  },
-  botonCancelarEdicion: {
-    marginTop: 10,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  botonCancelarEdicionTexto: {
-    fontFamily: Fonts.bold,
-    fontSize: 14,
-    color: Colors.textSoft,
-  },
+  botonCancelar: { marginTop: 8 },
 });

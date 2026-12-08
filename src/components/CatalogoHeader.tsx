@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/colors';
 import { Fonts } from '@/constants/fonts';
+import { Presionado, Sombra } from '@/constants/diseno';
 
 interface CatalogoHeaderProps {
   title: string;
@@ -27,16 +28,15 @@ export function CatalogoHeader({ title, mostrarAtras = false, derecha }: Catalog
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.bar}>
         {mostrarAtras && (
-          <TouchableOpacity
-            style={styles.backBtn}
+          <Pressable
+            style={({ pressed }) => [styles.backBtn, pressed && Presionado]}
             onPress={() => router.back()}
-            activeOpacity={0.7}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Volver"
           >
-            <Ionicons name="chevron-back" size={26} color={Colors.primary} />
-          </TouchableOpacity>
+            <Ionicons name="chevron-back" size={24} color={Colors.primary} />
+          </Pressable>
         )}
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     justifyContent: 'center',
     alignItems: 'center',
+    ...Sombra.tarjeta,
   },
   // flex: 1 hace que "derecha" (el avatar) quede pegado al borde derecho
   title: {

@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/colors';
+import { Presionado, Radio, Sombra } from '@/constants/diseno';
 import { Fonts } from '@/constants/fonts';
 
 export type SeccionBarra = 'explorar' | 'intercambio' | 'perfil';
@@ -14,11 +15,18 @@ const SECCIONES: {
   id: SeccionBarra;
   etiqueta: string;
   icono: keyof typeof Ionicons.glyphMap;
+  iconoActivo: keyof typeof Ionicons.glyphMap;
   ruta: Destino;
 }[] = [
-  { id: 'explorar', etiqueta: 'Explorar', icono: 'compass-outline', ruta: '/catalogo' },
-  { id: 'intercambio', etiqueta: 'Intercambio', icono: 'swap-horizontal-outline', ruta: '/catalogo/intercambio' },
-  { id: 'perfil', etiqueta: 'Mi perfil', icono: 'person-outline', ruta: '/catalogo/perfil' },
+  { id: 'explorar', etiqueta: 'Explorar', icono: 'compass-outline', iconoActivo: 'compass', ruta: '/catalogo' },
+  {
+    id: 'intercambio',
+    etiqueta: 'Intercambio',
+    icono: 'swap-horizontal-outline',
+    iconoActivo: 'swap-horizontal',
+    ruta: '/catalogo/intercambio',
+  },
+  { id: 'perfil', etiqueta: 'Mi perfil', icono: 'person-outline', iconoActivo: 'person', ruta: '/catalogo/perfil' },
 ];
 
 /**
@@ -34,23 +42,26 @@ export function BarraInferior({ activa }: { activa: SeccionBarra }) {
   const renderItem = (seccion: (typeof SECCIONES)[number]) => {
     const esActiva = seccion.id === activa;
     return (
-      <TouchableOpacity
+      <Pressable
         key={seccion.id}
-        style={styles.item}
+        style={({ pressed }) => [styles.item, pressed && !esActiva && { opacity: 0.6 }]}
         onPress={() => !esActiva && router.replace(seccion.ruta)}
-        activeOpacity={0.7}
         accessibilityRole="tab"
+        accessibilityLabel={seccion.etiqueta}
         accessibilityState={{ selected: esActiva }}
       >
-        <Ionicons
-          name={seccion.icono}
-          size={24}
-          color={esActiva ? Colors.primary : Colors.text}
-        />
+        {/* La pestaña activa lleva el icono relleno sobre una pastilla verde claro */}
+        <View style={[styles.indicador, esActiva && styles.indicadorActivo]}>
+          <Ionicons
+            name={esActiva ? seccion.iconoActivo : seccion.icono}
+            size={22}
+            color={esActiva ? Colors.primary : Colors.textSoft}
+          />
+        </View>
         <Text style={[styles.etiqueta, esActiva && styles.etiquetaActiva]}>
           {seccion.etiqueta}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
@@ -59,18 +70,21 @@ export function BarraInferior({ activa }: { activa: SeccionBarra }) {
       {renderItem(SECCIONES[0])}
       {renderItem(SECCIONES[1])}
 
-      <TouchableOpacity
+      <Pressable
         style={styles.item}
         onPress={() => router.push('/catalogo/publicar')}
-        activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel="Publicar un objeto"
       >
-        <View style={styles.publicar}>
-          <Ionicons name="add" size={34} color="#FFF" />
-        </View>
-        <Text style={styles.etiqueta}>Publicar</Text>
-      </TouchableOpacity>
+        {({ pressed }) => (
+          <>
+            <View style={[styles.publicar, pressed && Presionado]}>
+              <Ionicons name="add" size={32} color="#FFF" />
+            </View>
+            <Text style={styles.etiqueta}>Publicar</Text>
+          </>
+        )}
+      </Pressable>
 
       {renderItem(SECCIONES[2])}
     </View>
@@ -83,27 +97,36 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     backgroundColor: Colors.card,
     paddingTop: 8,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    shadowColor: '#1E2A5A',
+    borderTopLeftRadius: Radio.xl,
+    borderTopRightRadius: Radio.xl,
+    shadowColor: Colors.sombra,
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -2 },
     elevation: 10,
   },
-  item: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48, justifyContent: 'flex-end' },
-  etiqueta: { fontFamily: Fonts.medium, fontSize: 11, color: Colors.primary },
-  etiquetaActiva: { fontFamily: Fonts.bold },
+  item: { flex: 1, alignItems: 'center', gap: 3, minHeight: 52, justifyContent: 'flex-end' },
+  indicador: {
+    width: 56,
+    height: 30,
+    borderRadius: Radio.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  indicadorActivo: { backgroundColor: Colors.primarySoft },
+  etiqueta: { fontFamily: Fonts.medium, fontSize: 11, color: Colors.textSoft },
+  etiquetaActiva: { fontFamily: Fonts.bold, color: Colors.primary },
   // El botón de publicar sobresale por encima de la barra
   publicar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: Colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: -28,
+    marginTop: -26,
     borderWidth: 4,
     borderColor: Colors.card,
+    ...Sombra.flotante,
   },
 });

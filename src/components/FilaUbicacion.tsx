@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { Fonts } from '@/constants/fonts';
+import { Presionado, Radio } from '@/constants/diseno';
 
 export type EstadoUbicacion = 'sin' | 'buscando' | 'lista' | 'negada';
 
@@ -35,10 +36,11 @@ export function FilaUbicacion({ estado, onPress, textoSin = 'Usar mi ubicación'
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.fila, lista && styles.filaLista, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [styles.fila, lista && styles.filaLista, pressed && Presionado]}
       onPress={onPress}
       disabled={estado === 'buscando'}
       accessibilityRole="button"
+      accessibilityState={{ busy: estado === 'buscando' }}
     >
       {estado === 'buscando' ? (
         <ActivityIndicator size="small" color={Colors.primary} />
@@ -65,11 +67,11 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: Radio.md,
     borderWidth: 1.5,
     borderColor: Colors.primary,
     borderStyle: 'dashed',
-    backgroundColor: Colors.card,
+    backgroundColor: Colors.primarySoft,
   },
   filaLista: { borderStyle: 'solid', backgroundColor: Colors.inputBg, borderColor: Colors.inputBg },
   textos: { flex: 1 },

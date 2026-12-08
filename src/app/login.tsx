@@ -8,7 +8,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
     Alert,
     KeyboardAvoidingView,
     Platform,
@@ -18,7 +17,10 @@ import {
     Text,
     View,
 } from "react-native";
+import { Entrada } from "@/components/ui/Entrada";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Boton } from "@/components/ui/Boton";
+import { Radio, Sombra } from "@/constants/diseno";
 
 export default function Login() {
   const router = useRouter();
@@ -57,7 +59,7 @@ export default function Login() {
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.header}>
+          <Entrada style={styles.header}>
             <View style={styles.logo}>
               <Ionicons name="repeat" size={34} color="#fff" />
             </View>
@@ -65,9 +67,9 @@ export default function Login() {
             <Text style={styles.subtitle}>
               Presta, intercambia y comparte{"\n"}con tus vecinos
             </Text>
-          </View>
+          </Entrada>
 
-          <View style={styles.card}>
+          <Entrada retraso={90} style={styles.card}>
             <Text style={styles.title}>Iniciar sesión</Text>
 
             <View style={styles.fields}>
@@ -97,30 +99,21 @@ export default function Login() {
               <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                (pressed || loading) && { opacity: 0.85 },
-              ]}
+            <Boton
+              titulo="Iniciar sesión"
+              icono="log-in-outline"
               onPress={handleLogin}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <>
-                  <Ionicons name="log-in-outline" size={22} color="#fff" />
-                  <Text style={styles.buttonText}>Iniciar sesión</Text>
-                </>
-              )}
-            </Pressable>
+              cargando={loading}
+            />
             <GoogleButton />
-          </View>
+          </Entrada>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>¿No tienes cuenta? </Text>
-            <Link href="/register" style={styles.footerLink}>
-              Regístrate
+            <Link href="/register" asChild>
+              <Pressable hitSlop={12} accessibilityRole="link">
+                <Text style={styles.footerLink}>Regístrate</Text>
+              </Pressable>
             </Link>
           </View>
         </ScrollView>
@@ -136,8 +129,9 @@ const styles = StyleSheet.create({
   logo: {
     width: 72,
     height: 72,
-    borderRadius: 18,
+    borderRadius: Radio.xl,
     backgroundColor: Colors.primary,
+    ...Sombra.flotante,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -156,8 +150,9 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
+    borderRadius: Radio.xl,
     padding: 20,
+    ...Sombra.tarjeta,
   },
   title: {
     fontFamily: Fonts.extrabold,
@@ -166,19 +161,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   fields: { gap: 12 },
-  forgot: { alignSelf: "flex-end", marginTop: 12, marginBottom: 20 },
+  forgot: { alignSelf: "flex-end", marginTop: 14, marginBottom: 20 },
   forgotText: { fontFamily: Fonts.semibold, color: Colors.primary, fontSize: 13 },
-  button: {
-    flexDirection: "row",
-    gap: 8,
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: { fontFamily: Fonts.bold, color: "#fff", fontSize: 16 },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 24 },
+  footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 24 },
   footerText: { fontFamily: Fonts.regular, color: Colors.textSoft },
   footerLink: { fontFamily: Fonts.bold, color: Colors.primary },
 });

@@ -7,7 +7,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +16,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { Entrada } from "@/components/ui/Entrada";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Boton } from "@/components/ui/Boton";
+import { Radio, Sombra } from "@/constants/diseno";
 
 /** Segundos antes de poder pedir otro código (Supabase también lo limita) */
 const ESPERA_REENVIO = 60;
@@ -107,7 +109,7 @@ export default function Recuperar() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
+          <Entrada style={styles.header}>
             <View style={styles.logo}>
               <Ionicons name="key-outline" size={30} color="#fff" />
             </View>
@@ -117,9 +119,9 @@ export default function Recuperar() {
                 ? "Te enviaremos un código a tu correo"
                 : `Revisa ${email.trim()} (y la carpeta de spam)`}
             </Text>
-          </View>
+          </Entrada>
 
-          <View style={styles.card}>
+          <Entrada retraso={90} style={styles.card}>
             {paso === "correo" ? (
               <>
                 <View style={styles.fields}>
@@ -132,17 +134,7 @@ export default function Recuperar() {
                     onChangeText={setEmail}
                   />
                 </View>
-                <Pressable
-                  style={({ pressed }) => [styles.button, (pressed || loading) && { opacity: 0.85 }]}
-                  onPress={enviarCodigo}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.buttonText}>Enviar código</Text>
-                  )}
-                </Pressable>
+                <Boton titulo="Enviar código" onPress={enviarCodigo} cargando={loading} />
               </>
             ) : (
               <>
@@ -178,21 +170,16 @@ export default function Recuperar() {
                   />
                 </View>
 
-                <Pressable
-                  style={({ pressed }) => [styles.button, (pressed || loading) && { opacity: 0.85 }]}
-                  onPress={cambiarContrasena}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.buttonText}>Cambiar contraseña</Text>
-                  )}
-                </Pressable>
+                <Boton titulo="Cambiar contraseña" onPress={cambiarContrasena} cargando={loading} />
 
                 {!verificado && (
                   <View style={styles.acciones}>
-                    <Pressable onPress={enviarCodigo} disabled={loading || espera > 0} hitSlop={8}>
+                    <Pressable
+                      onPress={enviarCodigo}
+                      disabled={loading || espera > 0}
+                      hitSlop={12}
+                      accessibilityRole="button"
+                    >
                       <Text style={[styles.link, espera > 0 && styles.linkInactivo]}>
                         {espera > 0 ? `Reenviar código (${espera}s)` : "Reenviar código"}
                       </Text>
@@ -203,7 +190,8 @@ export default function Recuperar() {
                         setCodigo("");
                       }}
                       disabled={loading}
-                      hitSlop={8}
+                      hitSlop={12}
+                      accessibilityRole="button"
                     >
                       <Text style={styles.link}>Cambiar correo</Text>
                     </Pressable>
@@ -211,9 +199,14 @@ export default function Recuperar() {
                 )}
               </>
             )}
-          </View>
+          </Entrada>
 
-          <Pressable style={styles.footer} onPress={() => router.back()} hitSlop={8}>
+          <Pressable
+            style={({ pressed }) => [styles.footer, pressed && { opacity: 0.6 }]}
+            onPress={() => router.back()}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
             <Ionicons name="arrow-back" size={16} color={Colors.primary} />
             <Text style={styles.footerLink}>Volver a iniciar sesión</Text>
           </Pressable>
@@ -230,19 +223,20 @@ const styles = StyleSheet.create({
   logo: {
     width: 64,
     height: 64,
-    borderRadius: 16,
+    borderRadius: Radio.xl,
     backgroundColor: Colors.primary,
+    ...Sombra.flotante,
     alignItems: "center",
     justifyContent: "center",
   },
-  brand: { fontFamily: Fonts.extrabold, fontSize: 26, color: Colors.primary, marginTop: 12 },
+  brand: { fontFamily: Fonts.extrabold, fontSize: 26, color: Colors.primary, marginTop: 14 },
   subtitle: {
     fontFamily: Fonts.medium,
     color: Colors.textSoft,
     marginTop: 4,
     textAlign: "center",
   },
-  card: { backgroundColor: Colors.card, borderRadius: 20, padding: 20 },
+  card: { backgroundColor: Colors.card, borderRadius: Radio.xl, padding: 20, ...Sombra.tarjeta },
   ayuda: {
     fontFamily: Fonts.regular,
     fontSize: 13,
@@ -251,16 +245,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   fields: { gap: 12, marginBottom: 22 },
-  button: {
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: { fontFamily: Fonts.bold, color: "#fff", fontSize: 16 },
   acciones: { flexDirection: "row", justifyContent: "space-between", marginTop: 16 },
-  link: { fontFamily: Fonts.semibold, fontSize: 13, color: Colors.primary },
+  link: { fontFamily: Fonts.semibold, fontSize: 14, color: Colors.primary, fontVariant: ["tabular-nums"] },
   linkInactivo: { color: Colors.muted },
   footer: {
     flexDirection: "row",

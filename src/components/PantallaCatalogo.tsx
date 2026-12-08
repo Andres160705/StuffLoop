@@ -5,8 +5,8 @@ import {
   FlatList,
   StyleSheet,
   Text,
+  Pressable,
   TextInput,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -22,6 +22,8 @@ import { TarjetaObjeto } from '@/components/TarjetaObjeto';
 import { BarraInferior } from '@/components/BarraInferior';
 import { EstadoUbicacion, FilaUbicacion } from '@/components/FilaUbicacion';
 import { SelectorRadio } from '@/components/SelectorRadio';
+import { Chip } from '@/components/ui/Chip';
+import { Radio, Sombra } from '@/constants/diseno';
 import { useUsuario } from '@/hooks/use-usuario';
 import { perfilService } from '@/services/perfilService';
 import { obtenerUbicacionActual } from '@/services/ubicacionService';
@@ -54,6 +56,7 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
   // muestra al instante mientras se guarda en la cuenta
   const [radioElegido, setRadioElegido] = useState<number | null | undefined>(undefined);
   const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>('sin');
+  const [buscadorEnfocado, setBuscadorEnfocado] = useState(false);
 
   // "actualizar" cambia cuando se publica un objeto y se quiere refrescar la lista
   const { actualizar } = useLocalSearchParams<{ actualizar?: string }>();
@@ -162,9 +165,12 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
       )}
 
       {/* Buscador */}
-      <View style={styles.buscador}>
-        <Ionicons name="search" size={20} color={Colors.textSoft} />
+      <View style={[styles.buscador, buscadorEnfocado && styles.buscadorEnfocado]}>
+        <Ionicons name="search" size={20} color={buscadorEnfocado ? Colors.primary : Colors.textSoft} />
         <TextInput
+          onFocus={() => setBuscadorEnfocado(true)}
+          onBlur={() => setBuscadorEnfocado(false)}
+          accessibilityLabel="Buscar objetos"
           style={styles.buscadorInput}
           placeholder="Buscar taladro, bicicleta, martillo…"
           placeholderTextColor={Colors.placeholder}
@@ -174,6 +180,16 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
           autoCorrect={false}
           autoCapitalize="none"
         />
+        {!!busqueda && (
+          <Pressable
+            onPress={() => setBusqueda('')}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Borrar búsqueda"
+          >
+            <Ionicons name="close-circle" size={20} color={Colors.muted} />
+          </Pressable>
+        )}
       </View>
 
       {/* Radio de búsqueda (se guarda en la cuenta al cambiarlo) */}
@@ -195,15 +211,11 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
         renderItem={({ item }) => {
           const activa = categoriaSeleccionada === item;
           return (
-            <TouchableOpacity
-              style={[styles.chip, activa && styles.chipActivo]}
+            <Chip
+              texto={activa && !cargando ? `${item} (${objetos.length})` : item}
+              activo={activa}
               onPress={() => setCategoriaSeleccionada(item)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.chipTexto, activa && styles.chipTextoActivo]}>
-                {activa && !cargando ? `${item} (${objetos.length})` : item}
-              </Text>
-            </TouchableOpacity>
+            />
           );
         }}
       />
@@ -211,8 +223,8 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
       <View style={styles.seccion}>
         <Ionicons
           name={modo === 'intercambio' ? 'swap-horizontal-outline' : 'shapes-outline'}
-          size={24}
-          color={Colors.text}
+          size={22}
+          color={Colors.primary}
         />
         <Text style={styles.seccionTitulo}>{titulo}</Text>
       </View>
@@ -236,7 +248,9 @@ export function PantallaCatalogo({ modo }: PantallaCatalogoProps) {
               <ActivityIndicator size="large" color={Colors.primary} style={styles.spinner} />
             ) : (
               <View style={styles.vacio}>
-                <Ionicons name="cube-outline" size={44} color={Colors.muted} />
+                <View style={styles.vacioIcono}>
+                  <Ionicons name="cube-outline" size={32} color={Colors.primary} />
+                </View>
                 <Text style={styles.vacioTexto}>{textoVacio}</Text>
               </View>
             )
@@ -259,11 +273,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: Colors.inputBg,
-    borderRadius: 12,
+    backgroundColor: Colors.card,
+    borderRadius: Radio.md,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
     paddingHorizontal: 14,
-    minHeight: 50,
+    minHeight: 52,
+    ...Sombra.tarjeta,
   },
+  buscadorEnfocado: { borderColor: Colors.primary },
   buscadorInput: {
     flex: 1,
     fontFamily: Fonts.regular,
@@ -273,23 +291,26 @@ const styles = StyleSheet.create({
   },
   // Los chips se salen del padding de la lista para llegar al borde
   chipsLista: { marginHorizontal: -16, marginTop: 14 },
-  chipsContenido: { paddingHorizontal: 16, gap: 8 },
-  chip: {
-    paddingHorizontal: 16,
-    minHeight: 38,
-    justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: Colors.card,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipActivo: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipTexto: { fontFamily: Fonts.medium, fontSize: 13, color: Colors.textSoft },
-  chipTextoActivo: { fontFamily: Fonts.bold, color: '#FFF' },
-  seccion: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 22, marginBottom: 14 },
-  seccionTitulo: { fontFamily: Fonts.extrabold, fontSize: 22, color: Colors.text },
+  chipsContenido: { paddingHorizontal: 16, paddingVertical: 4, gap: 8 },
+  seccion: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 14 },
+  seccionTitulo: { fontFamily: Fonts.extrabold, fontSize: 20, color: Colors.text },
   spinner: { marginTop: 48 },
-  vacio: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 12 },
+  vacio: {
+    alignItems: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    gap: 14,
+    backgroundColor: Colors.card,
+    borderRadius: Radio.lg,
+  },
+  vacioIcono: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Colors.primarySoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   vacioTexto: {
     fontFamily: Fonts.regular,
     textAlign: 'center',

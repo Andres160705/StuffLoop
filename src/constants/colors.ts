@@ -10,6 +10,9 @@ export const Colors = {
   muted: "#8A8FA3",
   placeholder: "#6B7280",
   error: "#D93025",
+  primarySoft: "#E6F4F0", // fondo verde claro de botones suaves (Editar)
+  errorSoft: "#FCE8E6", // fondo rojo claro de botones de peligro (Eliminar)
+  sombra: "#1E2A5A", // color de las sombras (tarjetas, barra inferior)
   badgePrestamo: "#2563EB", // azul para objetos en préstamo
   badgeIntercambio: "#D97706", // ámbar para objetos de intercambio
 };
